@@ -14,6 +14,9 @@ permissions: {}
 jobs:
   stale-branches:
     name: Close Stale Branches & PRs
+    permissions:
+      issues: write
+      pull-requests: write
     runs-on: ubuntu-slim
     timeout-minutes: 10
     steps:
