@@ -6,7 +6,7 @@ COPY . ./
 RUN npm run deploy
 
 # Build custom Caddy binary with Coraza WAF plugin
-FROM caddy:2.11.7-builder AS caddy
+FROM caddy:2.11.8-builder AS caddy
 # Install CA certificates for Go module downloads; libcap for setcap
 RUN apk add --no-cache ca-certificates libcap
 # Plugin version is pinned: an unpinned build takes the latest release, which
@@ -19,7 +19,7 @@ RUN setcap -r /usr/bin/caddy
 # Deploy: use Alpine (not caddy:2.10.2-alpine) because we use our own custom Caddy
 # binary from the caddy stage—we never use the Caddy image's binary. Plain Alpine
 # keeps dependencies explicit and avoids coupling to the Caddy image's layout.
-FROM alpine:3.23.4
+FROM alpine:3.25.0
 RUN apk add --no-cache ca-certificates
 
 # Copy custom Caddy binary (capabilities already stripped in caddy stage; satisfies KSV022)
