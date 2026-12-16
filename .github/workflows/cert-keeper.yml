@@ -1,0 +1,58 @@
+name: Cert Keeper
+
+# Manages the PROD vanity Route (fspts.nrs.gov.bc.ca) via bcgov/actions-openshift/cert-keeper.
+# Currently configured in pre-supplied mode for the SwissSign certificate stored in
+# VANITY_TLS_* GitHub secrets (run via workflow_dispatch). To switch to automatic
+# Let's Encrypt renewals later, remove tls_* and dry_run and add a daily schedule.
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run: true = validate PEMs and check Route only, false = apply"
+        required: true
+        type: choice
+        default: "true"
+        options:
+          - "true"
+          - "false"
+
+concurrency:
+  group: cert-keeper
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  cert-keeper:
+    name: Cert Keeper (${{ vars.VANITY_HOST }})
+    if: vars.VANITY_HOST != ''
+    environment: prod
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Install certificate on vanity Route
+        uses: bcgov/actions-openshift/cert-keeper@3005fc32a76ba3751ea3ab29e3fb731cafbeb40e # v1.0.0
+        with:
+          hostname: ${{ vars.VANITY_HOST }}
+          route_name: nr-fspts-frontend-prod-vanity
+          target_service: nr-fspts-frontend-prod
+          annotations: "haproxy.router.openshift.io/timeout=300s"
+          tls_certificate: ${{ secrets.VANITY_TLS_CERTIFICATE }}
+          tls_private_key: ${{ secrets.VANITY_TLS_KEY }}
+          tls_ca_certificate: ${{ secrets.VANITY_TLS_CA_CERTIFICATE }}
+          dry_run: ${{ inputs.dry_run }}
+          oc_namespace: ${{ secrets.OC_NAMESPACE }}
+          oc_server: ${{ vars.OC_SERVER }}
+          oc_token: ${{ secrets.OC_TOKEN }}
+
+      - name: Notify on failure
+        if: failure()
+        uses: bcgov/actions/workflow-notifier@4e1b94f9b87caa951ea18ff325024fd144b97c12 # v1.0.0
+        with:
+          title: "Cert Keeper failed"
+          notify_author: "true"
+          notify_codeowners: "fallback"
