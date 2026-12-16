@@ -289,9 +289,9 @@ jobs:
 
       # Default cluster-domain Route (nr-fspts-<slot>.apps.silver...). Applied
       # on every environment EXCEPT prod — PROD is served ONLY by the vanity
-      # Route below, so it gets no default route. TEST + PR previews have no
-      # custom hostname and need this. Its own template because oc process
-      # can't skip an object per environment.
+      # Route (managed by cert-keeper.yml), so it gets no default route. TEST +
+      # PR previews have no custom hostname and need this. Its own template
+      # because oc process can't skip an object per environment.
       - name: Default Route (non-PROD)
         if: ${{ inputs.target != 'prod' }}
         uses: bcgov/action-deployer-openshift@bb9d143f4f03187239580c17c4b77da04cdb6e66 # v4.2.2
