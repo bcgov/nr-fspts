@@ -14,7 +14,7 @@ permissions: {}
 jobs:
   cleanup:
     name: Cleanup and Image Promotion
-    uses: bcgov/quickstart-openshift-helpers/.github/workflows/.pr-close.yml@ca6579bdadf383a2513397081f963889b92823a4 # v1.1.0
+    uses: bcgov/actions-openshift/.github/workflows/.pr-close.yml@3005fc32a76ba3751ea3ab29e3fb731cafbeb40e # v1.0.0
     permissions:
       packages: write
     secrets:
@@ -22,14 +22,16 @@ jobs:
       oc_token: ${{ secrets.oc_token }}
     with:
       cleanup: label
-      packages: backend frontend
+      packages: |
+        backend
+        frontend
       # The helper's default cleanup label is `app=<repo-name>-<target>`
       # (i.e. `app=nr-fspts-<PR#>`), but every object in our templates is
       # labelled `app=nr-fspts-{backend,frontend}-<PR#>` — those labels are
       # also the matchLabels/selector for the Deployment, Service, and
       # NetworkPolicy podSelector, so they can't be flattened to a single
       # PR-wide value without colliding backend and frontend Pods.
-      # `cleanup_name` is the helper's escape hatch: a space-separated list
+      # `cleanup_name` is the helper's escape hatch: a newline-separated list
       # of label values it iterates over, calling
       #   oc delete all,cm,pvc,secret -l app=<value>
       # for each. Listing both sub-app labels here makes PR close actually
@@ -37,7 +39,9 @@ jobs:
       #
       # NetworkPolicies are NOT covered by `oc delete all` — the
       # cleanup-networkpolicies job below handles them explicitly.
-      cleanup_name: nr-fspts-backend-${{ github.event.number }} nr-fspts-frontend-${{ github.event.number }}
+      cleanup_name: |
+        nr-fspts-backend-${{ github.event.number }}
+        nr-fspts-frontend-${{ github.event.number }}
 
   # `oc delete all` (used by the helper above) expands to pods, services,
   # routes, deployments, replicasets, configmaps, etc. — but NOT
